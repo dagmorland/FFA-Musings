@@ -7057,6 +7057,21 @@ rndDataTable:
     db   $84, $c4, $cb, $b9, $18, $f2, $d0, $a3        ;; 00:2b0e ........
     db   $f0, $82, $b8, $e8, $40, $0e, $ec, $97        ;; 00:2b16 ........
 
+; This PRNG adds two values from the table above, indexed by
+; the rotating values in wRndState0 and wRndState1. The intent
+; is clearly to produce a 16-bit PRNG sequence, but there is a bug
+; that skips when both wRndState0 and wRndState1 are equal, which
+; limits the sequence to 65,280 values instead of 65,536. This
+; also increases the likelihood that the first bit is set, and
+; reduces the likelihood of chest drops from 12.5% to 12.451%.
+;
+; A returns a uniform random byte
+; BC, DE unchanged
+; HL points into rndDataTable
+; Flags are set as follows:
+;   Z set when A is zero
+;   N unset
+;   C set with 49.8% probability (unused in original code)
 getRandomByte:
     push DE                                            ;; 00:2b1e $d5
     ld   A, [wRndState0]                               ;; 00:2b1f $fa $b0 $c0
@@ -7065,10 +7080,10 @@ getRandomByte:
     ld   L, A                                          ;; 00:2b26 $6f
     ld   A, [wRndState1]                               ;; 00:2b27 $fa $b1 $c0
     cp   A, L                                          ;; 00:2b2a $bd
-    jr   NZ, .jr_00_2b31                               ;; 00:2b2b $20 $04
+    jr   NZ, .add_random_values                        ;; 00:2b2b $20 $04
     dec  A                                             ;; 00:2b2d $3d
     ld   [wRndState1], A                               ;; 00:2b2e $ea $b1 $c0
-.jr_00_2b31:
+.add_random_values:
     ld   H, $00                                        ;; 00:2b31 $26 $00
     ld   DE, rndDataTable                              ;; 00:2b33 $11 $1e $2a
     add  HL, DE                                        ;; 00:2b36 $19
