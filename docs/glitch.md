@@ -362,4 +362,38 @@ After the fix<br>
 
 </fieldset>
 
+<fieldset markdown="1" style="border: 1px solid #cccccc; border-radius: 6px; padding: 15px; background: transparent; margin-bottom: 20px;">
+<legend style="padding: 0 8px; font-weight: bold; font-size: 1.25em; color: #cccccc;">Original PRNG System Favors Odd Values</legend>
+
+#### Synopsis
+
+The original pseudo random number generator (PRNG) uses two variables to index into a set of 256 uniformly random values. The two indices
+pull their respective indexed values from the matrix, add them together, and return the result. The indices themselves intend to span a
+full 16-bit (256 * 256) sequence of values to keep the PRNG from becoming too predictable while not taking much space in the ROM.
+Unfortunately, there is a bug in the algorithm to update the indices on each successive call, skipping the cases when both indices point
+to the same matrix value (a valid case). This biases the PRNG to tend to produce outputs with the first bit set (e.g., odd values).
+This causes a small change to the intended probability of certain scenarios. For instance, the chest drop rate is intended to be 12.5%,
+but in reality it is 12.451%.
+
+#### Origin
+
+Daid found this bug when checking if the PRNG produced a proper distribution, which it did not.
+
+#### RAI Status
+
+Issue: [Original PRNG System Favors Odd Values](https://github.com/dagmorland/FFA-Musings/issues/58)<br>
+Release Version: TBD
+
+#### Possible Exploits
+
+Potential ways to broadly exploit the PRNG system are out of scope for this glitch report. The original bias towards odd values is too small
+to make a tangible impact on speed run planning.
+
+#### Example
+
+The original PRNG produces a sequence of 65,280 8-bit values (32,512 even / 32,768 odd).
+The fixed PRNG produces a sequence of 65,536 8-bit values (32,768 even / 32,768 odd).
+
+</fieldset>
+
 ![Under Construction](img/coffee_break.gif)
