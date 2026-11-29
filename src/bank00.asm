@@ -7114,12 +7114,13 @@ rndDataTable:
     db   $f0, $82, $b8, $e8, $40, $0e, $ec, $97        ;; 00:2b16 ........
 
 ; This PRNG adds two values from the table above, indexed by
-; the rotating values in wRndState0 and wRndState1. The intent
-; is clearly to produce a 16-bit PRNG sequence, but there is a bug
-; that skips when both wRndState0 and wRndState1 are equal, which
-; limits the sequence to 65,280 values instead of 65,536. This
-; also increases the likelihood that the first bit is set, and
-; reduces the likelihood of chest drops from 12.5% to 12.451%.
+; the rotating values in wRndState0 and wRndState1. There was
+; a bug preventing this from creating a true 16-bit PRNG sequence,
+; but this has been squashed. Register A now returns a uniformly
+; distributed 8-bit integer. Note that this still is not a good PRNG
+; system - there is still high correlation between subsequent values,
+; but it is better than the original and follows the original design
+; pattern. Chest drops are now exactly 12.5% chance (over long periods).
 ;
 ; A returns a uniform random byte
 ; BC, DE unchanged
@@ -7130,27 +7131,30 @@ rndDataTable:
 ;   C set with 49.8% probability (unused in original code)
 getRandomByte:
     push DE                                            ;; 00:2b1e $d5
-    ld   A, [wRndState0]                               ;; 00:2b1f $fa $b0 $c0
-    inc  A                                             ;; 00:2b22 $3c
-    ld   [wRndState0], A                               ;; 00:2b23 $ea $b0 $c0
-    ld   L, A                                          ;; 00:2b26 $6f
-    ld   A, [wRndState1]                               ;; 00:2b27 $fa $b1 $c0
-    cp   A, L                                          ;; 00:2b2a $bd
-    jr   NZ, .add_random_values                        ;; 00:2b2b $20 $04
-    dec  A                                             ;; 00:2b2d $3d
-    ld   [wRndState1], A                               ;; 00:2b2e $ea $b1 $c0
+    ld   HL, wRndState0
+    inc  [HL]
+    ld   A, [HL+]
+    ld   E, [HL]
+    cp   A, E
+    jr   NZ, .add_random_values
+    dec  [HL]
+    dec  HL
+    dec  [HL]
 .add_random_values:
-    ld   H, $00                                        ;; 00:2b31 $26 $00
-    ld   DE, rndDataTable                              ;; 00:2b33 $11 $1e $2a
-    add  HL, DE                                        ;; 00:2b36 $19
-    ld   H, [HL]                                       ;; 00:2b37 $66
-    ld   L, A                                          ;; 00:2b38 $6f
-    ld   A, H                                          ;; 00:2b39 $7c
-    ld   H, $00                                        ;; 00:2b3a $26 $00
-    add  HL, DE                                        ;; 00:2b3c $19
-    add  A, [HL]                                       ;; 00:2b3d $86
-    pop  DE                                            ;; 00:2b3e $d1
-    ret                                                ;; 00:2b3f $c9
+    ld   L, E
+    ld   H, $00                                        ;;# 00:2b31 $26 $00
+    ld   DE, rndDataTable                              ;;# 00:2b33 $11 $1e $2a
+    add  HL, DE                                        ;;# 00:2b36 $19
+    ld   H, [HL]                                       ;;# 00:2b37 $66
+    ld   L, A                                          ;;# 00:2b38 $6f
+    ld   A, H                                          ;;# 00:2b39 $7c
+    ld   H, $00                                        ;;# 00:2b3a $26 $00
+    add  HL, DE                                        ;;# 00:2b3c $19
+    add  A, [HL]                                       ;;# 00:2b3d $86
+    pop  DE                                            ;;# 00:2b3e $d1
+    ret                                                ;;# 00:2b3f $c9
+
+ds 5 ; Free space
 
 CopyHL_to_DE_size_BC:
     ld   A, B                                          ;; 00:2b40 $78
