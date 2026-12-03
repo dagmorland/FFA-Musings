@@ -7095,7 +7095,7 @@ getCurrentBankNr:
 ; This PRNG produces a much closer to true uniform random
 ; sequence than the original or RAI-AR versions,
 ; and it is much smaller in total code size.
-INCLUDE "code/rand.asm"
+INCLUDE "code/rand_ffa.asm"
 
 ds 256 ; Free space
 
