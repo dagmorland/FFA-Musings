@@ -94,4 +94,41 @@ Chain pull with a follower after the fix.<br>
 
 </fieldset>
 
+<fieldset markdown="1" style="border: 1px solid #cccccc; border-radius: 6px; padding: 15px; background: transparent; margin-bottom: 20px;">
+<legend style="padding: 0 8px; font-weight: bold; font-size: 1.25em; color: #cccccc;">Pseudo Random Number Generator Provides a Good Uniform Random Sequence</legend>
+
+#### Synopsis
+
+The original pseudo random number generator (PRNG) uses two variables to index into a set of 256 uniformly random values. The two indices
+pull their respective indexed values from the matrix, add them together, and return the result. A RAI-AR fix corrects a glitch in this
+original algorithm to make sure coverage is truly uniform, but several problems with the original PRNG remained. As originally designed,
+the PRNG had significant correlation between subsequent random draws. This means that certain values are unlikely (or impossible) to
+be drawn after other values. The distribution of values was also *too* perfect, which failed statistical goodness-of-fit tests across
+any window of 256 draws.
+
+As the intent at design was clearly to have a proper uniform random sequence generator, I designed a new PRNG system using a Linear
+Congruential Generator. This has better statistical accuracy than many existing gbz80 PRNG systems; for details, check out the comments
+in the intentionally separated [assembly file](https://github.com/dagmorland/FFA-Musings/blob/raiad/src/code/rand_ffa.asm). Feel free to use this on other projects!
+
+#### RAI Status
+
+Issue: [PRNG System Needs to Provide a Good Uniform Random Sequence](https://github.com/dagmorland/FFA-Musings/issues/61)<br>
+Release Version: TBD
+
+#### Example
+
+Sample Lag Correlation in RAI-AR (and original)<br>
+![Sample Lag Correlation Before](img/issue61_before.png)
+
+Sample Lag Correlation in RAI-AD<br>
+![Sample Lag Correlation After](img/issue61_after.png)
+
+Sample Lag Correlation in RAI-AD (Zoomed In)<br>
+![Sample Lag Correlation Zoomed After](img/issue61_after_zoom.png)
+
+Chi-Squared Goodness-of-Fit Test P-Values in RAI-AD (original/RAI-AR versions had pegged p-values at 1)<br>
+![Goodness-of-Fit P-Values in RAI-AD](img/issue61_pvalues.png)
+
+</fieldset>
+
 ![Under Construction](img/coffee_break.gif)
