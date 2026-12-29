@@ -12,7 +12,7 @@ entryPointTableBank01:
     call_to_bank_target runMainInputHandler            ;; 01:4000 pP
     call_to_bank_target playerSpritesLoadPlayerSpriteTiles ;; 01:4002 pP
     call_to_bank_target processPhysicsForPlayer        ;; 01:4004 pP
-    call_to_bank_target updatePlayerPostion            ;; 01:4006 pP
+    call_to_bank_target updatePlayerPosition           ;; 01:4006 pP
     call_to_bank_target createPlayerObject             ;; 01:4008 pP
     call_to_bank_target playerCollisionHandling        ;; 01:400a pP
     call_to_bank_target doSwordFlyingAttack            ;; 01:400c ??
@@ -719,7 +719,7 @@ showPlayerAtTile:
     pop  DE                                            ;; 01:44ca $d1
     ld   B, $00                                        ;; 01:44cb $06 $00
     or   A, $10                                        ;; 01:44cd $f6 $10
-    call updatePlayerPostion_trampoline                ;; 01:44cf $cd $3e $02
+    call updatePlayerPosition_trampoline               ;; 01:44cf $cd $3e $02
     pop  AF                                            ;; 01:44d2 $f1
     ld   [wMainGameStateFlags], A                      ;; 01:44d3 $ea $a1 $c0
     pop  HL                                            ;; 01:44d6 $e1
@@ -1169,7 +1169,7 @@ playerSpritesLoadPlayerSpriteTiles:
     bit  3, A                                          ;; 01:48e5 $cb $5f
     jr   NZ, .jr_01_48fd                               ;; 01:48e7 $20 $14
     push BC                                            ;; 01:48e9 $c5
-    call getPlayerNearestTilePostion                   ;; 01:48ea $cd $69 $01
+    call getPlayerNearestTilePosition                  ;; 01:48ea $cd $69 $01
     inc  D                                             ;; 01:48ed $14
     inc  E                                             ;; 01:48ee $1c
     call getRoomMetaTileAttributes                     ;; 01:48ef $cd $af $16
@@ -1277,7 +1277,7 @@ getPlayerStateOffsetDown:
     ld   B, $b0                                        ;; 01:498b $06 $b0
     ret                                                ;; 01:498d $c9
 
-updatePlayerPostion:
+updatePlayerPosition:
     ld   B, $00                                        ;; 01:498e $06 $00
     ld   C, $04                                        ;; 01:4990 $0e $04
     call updateObjectPosition                          ;; 01:4992 $cd $11 $06

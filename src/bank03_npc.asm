@@ -926,16 +926,18 @@ spawnNpcsFromTable:
     ld   A, [HL+]                                      ;; 03:4503 $2a
     ld   H, [HL]                                       ;; 03:4504 $66
     ld   L, A                                          ;; 03:4505 $6f
+; HL points to a spawn table
     ld   A, [HL+]                                      ;; 03:4506 $2a
     ld   B, A                                          ;; 03:4507 $47
     ld   A, [HL+]                                      ;; 03:4508 $2a
     sub  A, B                                          ;; 03:4509 $90
-    jr   Z, .jr_03_4520                                ;; 03:450a $28 $14
+    jr   Z, .spawn_fixed_amount                        ;; 03:450a $28 $14
     push HL                                            ;; 03:450c $e5
     ld   C, A                                          ;; 03:450d $4f
     push BC                                            ;; 03:450e $c5
     call getRandomByte                                 ;; 03:450f $cd $1e $2b
     pop  BC                                            ;; 03:4512 $c1
+; BC holds min and max-min spawn quantity
     inc  C                                             ;; 03:4513 $0c
     ld   L, C                                          ;; 03:4514 $69
     ld   H, $00                                        ;; 03:4515 $26 $00
@@ -944,23 +946,30 @@ spawnNpcsFromTable:
     ld   A, H                                          ;; 03:451b $7c
     pop  BC                                            ;; 03:451c $c1
     add  A, B                                          ;; 03:451d $80
+; load number of spawns in B
     ld   B, A                                          ;; 03:451e $47
     pop  HL                                            ;; 03:451f $e1
-.jr_03_4520:
+.spawn_fixed_amount:
     ld   DE, $04                                       ;; 03:4520 $11 $04 $00
     add  HL, DE                                        ;; 03:4523 $19
     pop  AF                                            ;; 03:4524 $f1
+; load spawnNPC column in E, quantity in A
     ld   E, A                                          ;; 03:4525 $5f
     ld   A, B                                          ;; 03:4526 $78
     or   A, A                                          ;; 03:4527 $b7
+; If none to spawn, return
     jr   Z, .return                                    ;; 03:4528 $28 $1f
+; points to spawn table at locations
     push HL                                            ;; 03:452a $e5
     ld   D, $00                                        ;; 03:452b $16 $00
     ld   HL, wNPCSpawnTypes                            ;; 03:452d $21 $a8 $c5
     add  HL, DE                                        ;; 03:4530 $19
+; load the NPC type into C
     ld   C, [HL]                                       ;; 03:4531 $4e
     pop  HL                                            ;; 03:4532 $e1
 .loop:
+; load NPC position into DE
+; if either entry is $80, pick a random location
     ld   E, [HL]                                       ;; 03:4533 $5e
     inc  HL                                            ;; 03:4534 $23
     ld   D, [HL]                                       ;; 03:4535 $56
