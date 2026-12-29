@@ -147,7 +147,7 @@ scriptOpCodeClearFastMovement:
     call getNextScriptInstruction                      ;; 00:0165 $cd $27 $37
     ret                                                ;; 00:0168 $c9
 
-getPlayerNearestTilePostion:
+getPlayerNearestTilePosition:
     ld   C, $04                                        ;; 00:0169 $0e $04
     call getObjectNearestTilePosition                  ;; 00:016b $cd $ef $05
     ret                                                ;; 00:016e $c9
@@ -286,8 +286,8 @@ playerSpritesLoadPlayerSpriteTiles_trampoline:
 processPhysicsForPlayer_trampoline:
     jp_to_bank 01, processPhysicsForPlayer             ;; 00:0238 $f5 $3e $02 $c3 $d7 $1e
 
-updatePlayerPostion_trampoline:
-    jp_to_bank 01, updatePlayerPostion                 ;; 00:023e $f5 $3e $03 $c3 $d7 $1e
+updatePlayerPosition_trampoline:
+    jp_to_bank 01, updatePlayerPosition                ;; 00:023e $f5 $3e $03 $c3 $d7 $1e
 
 playerCollisionHandling_trampoline:
     jp_to_bank 01, playerCollisionHandling             ;; 00:0244 $f5 $3e $05 $c3 $d7 $1e
@@ -3108,7 +3108,7 @@ scriptPlayerSetPosition:
     pop  DE                                            ;; 00:1230 $d1
     ld   B, $00                                        ;; 00:1231 $06 $00
     or   A, $10                                        ;; 00:1233 $f6 $10
-    call updatePlayerPostion_trampoline                ;; 00:1235 $cd $3e $02
+    call updatePlayerPosition_trampoline               ;; 00:1235 $cd $3e $02
     pop  AF                                            ;; 00:1238 $f1
     ld   [wMainGameStateFlags], A                      ;; 00:1239 $ea $a1 $c0
     pop  HL                                            ;; 00:123c $e1
@@ -4299,13 +4299,13 @@ checkTileCollision:
     push HL                                            ;; 00:1910 $e5
     and  A, $07                                        ;; 00:1911 $e6 $07
     cp   A, $00                                        ;; 00:1913 $fe $00
-    jr   Z, .jr_00_192f                                ;; 00:1915 $28 $18
+    jr   Z, .collisionless                             ;; 00:1915 $28 $18
     cp   A, $03                                        ;; 00:1917 $fe $03
     jr   Z, .air                                       ;; 00:1919 $28 $1b
     cp   A, $04                                        ;; 00:191b $fe $04
-    jr   Z, .jr_00_1941                                ;; 00:191d $28 $22
+    jr   Z, .flying_sword                              ;; 00:191d $28 $22
     cp   A, $02                                        ;; 00:191f $fe $02
-    jr   Z, .jr_00_194c                                ;; 00:1921 $28 $29
+    jr   Z, .projectile                                ;; 00:1921 $28 $29
     cp   A, $05                                        ;; 00:1923 $fe $05
     jr   Z, .water                                     ;; 00:1925 $28 $30
     cp   A, $01                                        ;; 00:1927 $fe $01
@@ -4314,7 +4314,7 @@ checkTileCollision:
     pop  DE                                            ;; 00:192c $d1
     xor  A, A                                          ;; 00:192d $af
     ret                                                ;; 00:192e $c9
-.jr_00_192f:
+.collisionless:
     pop  HL                                            ;; 00:192f $e1
     pop  DE                                            ;; 00:1930 $d1
     xor  A, A                                          ;; 00:1931 $af
@@ -4328,14 +4328,14 @@ checkTileCollision:
     pop  DE                                            ;; 00:193d $d1
     ld   B, $00                                        ;; 00:193e $06 $00
     ret                                                ;; 00:1940 $c9
-.jr_00_1941:
+.flying_sword:
     pop  HL                                            ;; 00:1941 $e1
     ld   DE, $200                                      ;; 00:1942 $11 $00 $02
     call HLandDE                                       ;; 00:1945 $cd $b2 $29
     pop  DE                                            ;; 00:1948 $d1
     ld   B, $00                                        ;; 00:1949 $06 $00
     ret                                                ;; 00:194b $c9
-.jr_00_194c:
+.projectile:
     pop  HL                                            ;; 00:194c $e1
     ld   DE, $100                                      ;; 00:194d $11 $00 $01
     call HLandDE                                       ;; 00:1950 $cd $b2 $29
@@ -5796,7 +5796,7 @@ closeDoor:
     call call_00_22bb                                  ;; 00:233e $cd $bb $22
     ld   A, B                                          ;; 00:2341 $78
     push BC                                            ;; 00:2342 $c5
-    call Z, updatePlayerPostion_trampoline             ;; 00:2343 $cc $3e $02
+    call Z, updatePlayerPosition_trampoline            ;; 00:2343 $cc $3e $02
     call checkForFollower                              ;; 00:2346 $cd $c2 $28
     pop  BC                                            ;; 00:2349 $c1
     ld   C, $07                                        ;; 00:234a $0e $07
@@ -7163,6 +7163,12 @@ callJumptable:
     jp   HL                                            ;; 00:2b73 $e9
     db   $29, $54, $5d, $29, $29, $19, $c9             ;; 00:2b74 ???????
 
+; Input HL and A
+; Output:
+;  HL = bits 15-0 of HL*A
+;  A, C unchanged
+;  DE = Input HL
+;  B = 0
 MultiplyHL_by_A:
     ld   E, L                                          ;; 00:2b7b $5d
     ld   D, H                                          ;; 00:2b7c $54
