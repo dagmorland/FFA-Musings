@@ -854,18 +854,20 @@ checkNpcPotentialPlacement:
     push HL                                            ;; 03:44ad $e5
     ld   A, D                                          ;; 03:44ae $7a
     sub  A, H                                          ;; 03:44af $94
-    jr   NC, .jr_03_44b4                               ;; 03:44b0 $30 $02
+; Improperly handles case where hero is on top edge (0xFF in D)
+    jr   NC, .pos_y_check                              ;; 03:44b0 $30 $02
     cpl                                                ;; 03:44b2 $2f
     inc  A                                             ;; 03:44b3 $3c
-.jr_03_44b4:
+.pos_y_check:
     cp   A, $04                                        ;; 03:44b4 $fe $04
     jr   NC, .success                                  ;; 03:44b6 $30 $0f
     ld   A, E                                          ;; 03:44b8 $7b
     sub  A, L                                          ;; 03:44b9 $95
-    jr   NC, .jr_03_44be                               ;; 03:44ba $30 $02
+; Improperly handles case where hero is on left edge (0xFF in E)
+    jr   NC, .pos_x_check                              ;; 03:44ba $30 $02
     cpl                                                ;; 03:44bc $2f
     inc  A                                             ;; 03:44bd $3c
-.jr_03_44be:
+.pos_x_check:
     cp   A, $04                                        ;; 03:44be $fe $04
     jr   NC, .success                                  ;; 03:44c0 $30 $05
     xor  A, A                                          ;; 03:44c2 $af
