@@ -197,7 +197,7 @@ ENDM
 MACRO jp_to_bank
 
             push af
-            ld   a, (_call_to_bank_target_\2 - $4000) / 2
+            ld   a, (_call_to_bank_target_\2 - entryPointTableBank\1) / 2
             jp callFunctionInBank\1
 ENDM
 MACRO ld_long_load
