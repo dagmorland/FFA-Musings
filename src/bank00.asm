@@ -3936,7 +3936,7 @@ getRoomMetaTileAttributes:
     ld   D, $00 ; use the top-most tile position       ;;# 00:16d2 $16 $00
 .y_pos_on_screen:
 
-; Metatiles are on 16px boundaries vs the 8px positio#n grid
+; Metatiles are on 16px boundaries vs the 8px position grid
     srl  D                                             ;;# 00:16d4 $cb $3a
     srl  E                                             ;;# 00:16d6 $cb $3b
 
