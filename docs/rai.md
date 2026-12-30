@@ -106,6 +106,12 @@ the PRNG had significant correlation between subsequent random draws. This means
 be drawn after other values. The distribution of values was also *too* perfect, which failed statistical goodness-of-fit tests across
 any window of 256 draws.
 
+The effects of this fixed PRNG sequence can be seen in the 'random' enemy spawn positions. Below are two plots showing the distribution
+of enemy spawn positions in both an 'open' room (no blocked tiles) and an example 'congested' room (lots of blocked tiles). Clearly certain
+spawn locations are more prominent than others with the original PRNG.
+![Spawn Placement Distribution (Open)](img/issue61_spawn_open.webp)
+![Spawn Placement Distribution (Congested)](img/issue61_spawn_congested.webp)
+
 As the intent at design was clearly to have a proper uniform random sequence generator, I designed a new PRNG system using a Linear
 Congruential Generator. This has better statistical accuracy than many existing gbz80 PRNG systems; for details, check out the comments
 in the intentionally separated [assembly file](https://github.com/dagmorland/FFA-Musings/blob/raiad/src/code/rand_ffa.asm). Feel free to use this on other projects!
@@ -131,4 +137,41 @@ Chi-Squared Goodness-of-Fit Test P-Values in RAI-AD (original/RAI-AR versions ha
 
 </fieldset>
 
+<fieldset markdown="1" style="border: 1px solid #cccccc; border-radius: 6px; padding: 15px; background: transparent; margin-bottom: 20px;">
+<legend style="padding: 0 8px; font-weight: bold; font-size: 1.25em; color: #cccccc;">Enemy Spawn Placement Takes Constant Time</legend>
+
+#### Synopsis
+
+When trying to determine where to spawn a randomly placed NPC, the game originally would draw a couple random numbers for the position, see
+if it worked on the map, and either proceed with the positions on success or redraw two more random numbers on failure. While this is a valid
+approach, it causes a couple issues in cramped rooms: (i) it can take thousands of draws to find a pair that works, leading to multi-frame lag
+when entering or loading a new room; (ii) loading from a save often leads to the same enemy layout due to this 'redraw' approach.
+
+The problem is especially apparent in the mountain pass by Lorim. In the picture below, if the hero saves and reloads at this location, there
+can be up to two full seconds of lag as the game desperately tries to find a location for the molebear. Based on the spawn rules on placement
+near edges and proximity to the hero, there is only one possible location for the molebear to spawn (as shown). Ironically, the molebear is
+actually stuck there. If this one spot did not exist, the game would never load and the save would be bricked.
+
+Improving this mechanic took a lot of work and code, which is why I expect this wasn't done at the time. My new code builds an array of possible
+spawn locations every time a room is loaded. Then it draws one random number that is used to index into that array and choose a spawn location.
+This method takes a little longer than the original method on 'open' rooms, but it keeps the whole process under one frame. In 'congested' rooms,
+this method can be dramatically faster than the original and avoids the potential for the soft lock described above. Some example timings are
+shown below.
+![Spawn Timing Distribution (Open)](img/issue65_spawn_timings_open.webp)
+![Spawn Timing Distribution (Congested)](img/issue65_spawn_timings_congested.webp)
+
+#### RAI Status
+
+Issue: [Enemy Placement on Room Load Should Take Constant Time](https://github.com/dagmorland/FFA-Musings/issues/65)<br>
+Release Version: TBD
+
+#### Example
+
+Loading a game in a congested spawn point before fix<br>
+![Spawning Molebear Before Fix](img/issue65_before.png)
+
+Loading a game in a congested spawn point after fix<br>
+![Spawning Molebear After Fix](img/issue65_after.png)
+
+</fieldset>
 ![Under Construction](img/coffee_break.gif)
