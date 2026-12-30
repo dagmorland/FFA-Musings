@@ -184,6 +184,41 @@ After the fix<br>
 </fieldset>
 
 <fieldset markdown="1" style="border: 1px solid #cccccc; border-radius: 6px; padding: 15px; background: transparent; margin-bottom: 20px;">
+<legend style="padding: 0 8px; font-weight: bold; font-size: 1.25em; color: #cccccc;">Enemies Spawn Too Close to Hero on Left and Top Edge</legend>
+
+#### Synopsis
+
+Any time an enemy or other NPC spawns in a random location, there is logic to
+ensure the NPC has at least a 16 pixel position gap with the player. This prevents
+loading a save and instantly getting hit, or coming from one screen to another and
+running into an NPC. Unfortunately, the code has a bug that effectively ignores this
+check if the player is standing on the top or left edge of the screen. Thankfully,
+there is another check that doesn't allow a spawn exactly on the screen edge. In
+practice, this means that NPCs can spawn down to 8 pixels from the hero when he's
+on the top or left edges, instead of the intended 16 pixels. This means walking down
+or right on a screen transition is more dangerous than walking up or left.
+
+#### Origin
+
+Found while working on [LotMS](https://xenophile127.github.io/Legend-of-the-Mana-Sword/).
+
+#### RAI Status
+
+Issue: [Enemies Spawn Too Close to Hero on Left and Top Edge](https://github.com/dagmorland/FFA-Musings/issues/68)<br>
+Release Version: TBD
+
+#### Possible Exploits
+
+This is more something to be wary of than exploit.
+
+#### Example
+
+Walking down and having an enemy closer than intended<br>
+![Enemy too close](img/issue68_example.gif)
+
+</fieldset>
+
+<fieldset markdown="1" style="border: 1px solid #cccccc; border-radius: 6px; padding: 15px; background: transparent; margin-bottom: 20px;">
 <legend style="padding: 0 8px; font-weight: bold; font-size: 1.25em; color: #cccccc;">Snowmen/Chests Twitch while being Pushed</legend>
 
 #### Synopsis
