@@ -168,10 +168,10 @@ Release Version: TBD
 #### Example
 
 Loading a game in a congested spawn point before fix<br>
-![Spawning Molebear Before Fix](img/issue65_before.png)
+![Spawning Molebear Before Fix](img/issue65_before.gif)
 
 Loading a game in a congested spawn point after fix<br>
-![Spawning Molebear After Fix](img/issue65_after.png)
+![Spawning Molebear After Fix](img/issue65_after.gif)
 
 </fieldset>
 ![Under Construction](img/coffee_break.gif)
