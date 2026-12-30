@@ -824,47 +824,44 @@ setNpcSpawnTable:
 checkNpcPotentialPlacement:
     push HL                                            ;; 03:4488 $e5
     push BC                                            ;; 03:4489 $c5
-    push DE                                            ;; 03:448a $d5
-    ld   A, C                                          ;; 03:448b $79
-    ld   L, A                                          ;; 03:448c $6f
-    ld   H, $00                                        ;; 03:448d $26 $00
-    ld   E, L                                          ;; 03:448f $5d
-    ld   D, H                                          ;; 03:4490 $54
-    add  HL, DE                                        ;; 03:4491 $19
-    add  HL, DE                                        ;; 03:4492 $19
-    add  HL, HL                                        ;; 03:4493 $29
-    add  HL, HL                                        ;; 03:4494 $29
-    add  HL, HL                                        ;; 03:4495 $29
-    ld   DE, npcDataTable                              ;; 03:4496 $11 $5a $5f
-    add  HL, DE                                        ;; 03:4499 $19
-    ld   A, [HL]                                       ;; 03:449a $7e
-    pop  DE                                            ;; 03:449b $d1
-    push DE                                            ;; 03:449c $d5
-    call checkObjectTileCollisions                     ;; 03:449d $cd $c0 $18
-    pop  DE                                            ;; 03:44a0 $d1
-    pop  BC                                            ;; 03:44a1 $c1
-    pop  HL                                            ;; 03:44a2 $e1
-    ret  Z                                             ;; 03:44a3 $c8
-    push HL                                            ;; 03:44a4 $e5
-    push BC                                            ;; 03:44a5 $c5
-    push DE                                            ;; 03:44a6 $d5
-    ld   C, $04                                        ;; 03:44a7 $0e $04
-    call getObjectNearestTilePosition                  ;; 03:44a9 $cd $ef $05
-    pop  HL                                            ;; 03:44ac $e1
-    push HL                                            ;; 03:44ad $e5
-    ld   A, D                                          ;; 03:44ae $7a
-    sub  A, H                                          ;; 03:44af $94
-; Improperly handles case where hero is on top edge (0xFF in D)
-    jr   NC, .pos_y_check                              ;; 03:44b0 $30 $02
-    cpl                                                ;; 03:44b2 $2f
-    inc  A                                             ;; 03:44b3 $3c
+    ld   A, C                                          ;;# 03:448b $79
+    ld   L, A                                          ;;# 03:448c $6f
+    ld   H, $00                                        ;;# 03:448d $26 $00
+    ld   C, L
+    ld   B, H
+    add  HL, BC
+    add  HL, BC
+    add  HL, HL                                        ;;# 03:4493 $29
+    add  HL, HL                                        ;;# 03:4494 $29
+    add  HL, HL                                        ;;# 03:4495 $29
+    ld   BC, npcDataTable
+    add  HL, BC
+    ld   A, [HL]                                       ;;# 03:449a $7e
+    push DE                                            ;;# 03:449c $d5
+    call checkObjectTileCollisions                     ;;# 03:449d $cd $c0 $18
+    pop  DE                                            ;;# 03:44a0 $d1
+    pop  BC                                            ;;# 03:44a1 $c1
+    pop  HL                                            ;;# 03:44a2 $e1
+    ret  Z                                             ;;# 03:44a3 $c8
+    push HL                                            ;;# 03:44a4 $e5
+    push BC                                            ;;# 03:44a5 $c5
+    push DE                                            ;;# 03:44a6 $d5
+    call getPlayerNearestTilePosition
+    pop  HL                                            ;;# 03:44ac $e1
+    push HL                                            ;;# 03:44ad $e5
+    ld   A, D                                          ;;# 03:44ae $7a
+    sub  A, H                                          ;;# 03:44af $94
+    bit  7, A
+    jr   Z, .pos_y_check
+    cpl                                                ;;# 03:44b2 $2f
+    inc  A                                             ;;# 03:44b3 $3c
 .pos_y_check:
-    cp   A, $04                                        ;; 03:44b4 $fe $04
-    jr   NC, .success                                  ;; 03:44b6 $30 $0f
-    ld   A, E                                          ;; 03:44b8 $7b
-    sub  A, L                                          ;; 03:44b9 $95
-; Improperly handles case where hero is on left edge (0xFF in E)
-    jr   NC, .pos_x_check                              ;; 03:44ba $30 $02
+    cp   A, $04                                        ;;# 03:44b4 $fe $04
+    jr   NC, .success                                  ;;# 03:44b6 $30 $0f
+    ld   A, E                                          ;;# 03:44b8 $7b
+    sub  A, L                                          ;;# 03:44b9 $95
+    bit  7, A
+    jr   Z, .pos_x_check
     cpl                                                ;; 03:44bc $2f
     inc  A                                             ;; 03:44bd $3c
 .pos_x_check:
