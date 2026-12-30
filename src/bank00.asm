@@ -955,8 +955,10 @@ getObjectNearestTilePosition:
     add  HL, HL                                        ;; 00:05f3 $29
     add  HL, HL                                        ;; 00:05f4 $29
     add  HL, HL                                        ;; 00:05f5 $29
-    ld   BC, wObjectRuntimeData                        ;; 00:05f6 $01 $00 $c2
-    add  HL, BC                                        ;; 00:05f9 $09
+; swapped out use of BC since it was unnecessary
+; callers can now avoid push/pop of BC if desired
+    ld   DE, wObjectRuntimeData                        ;;X 00:05f6 $01 $00 $c2
+    add  HL, DE                                        ;;X 00:05f9 $09
     ld   DE, $04                                       ;; 00:05fa $11 $04 $00
     add  HL, DE                                        ;; 00:05fd $19
     ld   A, [HL+]                                      ;; 00:05fe $2a
@@ -3905,59 +3907,69 @@ scriptOpWaitWhileMovement:
     db   $4f, $2a, $b9, $c8, $fe, $ff, $20, $f9        ;; 00:16a3 ????????
     db   $79, $fe, $ff, $c9                            ;; 00:16ab ????
 
+ds 7 ; Free space
+
 ; D = object y tile coordinate
 ; E = object x tile coordinate
 ; Return: HL = tile attributes
 getRoomMetaTileAttributes:
-    push DE                                            ;; 00:16af $d5
-    ld   A, BANK(metatilesOutdoor) ;@=bank metatilesOutdoor ;; 00:16b0 $3e $08
-    call pushBankNrAndSwitch                           ;; 00:16b2 $cd $fb $29
-    pop  DE                                            ;; 00:16b5 $d1
-    ld   A, E                                          ;; 00:16b6 $7b
-    cp   A, $14                                        ;; 00:16b7 $fe $14
-    jr   C, .jr_00_16c5                                ;; 00:16b9 $38 $0a
-    bit  7, E                                          ;; 00:16bb $cb $7b
-    jr   NZ, .jr_00_16c3                               ;; 00:16bd $20 $04
-    ld   E, $13                                        ;; 00:16bf $1e $13
-    jr   .jr_00_16c5                                   ;; 00:16c1 $18 $02
-.jr_00_16c3:
-    ld   E, $00                                        ;; 00:16c3 $1e $00
-.jr_00_16c5:
-    ld   A, D                                          ;; 00:16c5 $7a
-    cp   A, $10                                        ;; 00:16c6 $fe $10
-    jr   C, .jr_00_16d4                                ;; 00:16c8 $38 $0a
-    bit  7, D                                          ;; 00:16ca $cb $7a
-    jr   NZ, .jr_00_16d2                               ;; 00:16cc $20 $04
-    ld   D, $0f                                        ;; 00:16ce $16 $0f
-    jr   .jr_00_16d4                                   ;; 00:16d0 $18 $02
-.jr_00_16d2:
-    ld   D, $00                                        ;; 00:16d2 $16 $00
-.jr_00_16d4:
-    srl  D                                             ;; 00:16d4 $cb $3a
-    srl  E                                             ;; 00:16d6 $cb $3b
-    call getRoomMetaTile                               ;; 00:16d8 $cd $26 $24
-    ld   L, A                                          ;; 00:16db $6f
-    ld   H, $00                                        ;; 00:16dc $26 $00
-    ld   D, H                                          ;; 00:16de $54
-    ld   E, L                                          ;; 00:16df $5d
-    add  HL, HL                                        ;; 00:16e0 $29
-    add  HL, DE                                        ;; 00:16e1 $19
-    add  HL, HL                                        ;; 00:16e2 $29
-    ld   A, [wTileDataTablePointer.High]               ;; 00:16e3 $fa $93 $d3
-    ld   D, A                                          ;; 00:16e6 $57
-    ld   A, [wTileDataTablePointer]                    ;; 00:16e7 $fa $92 $d3
-    ld   E, A                                          ;; 00:16ea $5f
-    add  HL, DE                                        ;; 00:16eb $19
-    ld   DE, $04                                       ;; 00:16ec $11 $04 $00
-    add  HL, DE                                        ;; 00:16ef $19
-    ld   A, [HL+]                                      ;; 00:16f0 $2a
-    ld   H, [HL]                                       ;; 00:16f1 $66
-    ld   L, A                                          ;; 00:16f2 $6f
-    push HL                                            ;; 00:16f3 $e5
-    call popBankNrAndSwitch                            ;; 00:16f4 $cd $0a $2a
-    pop  HL                                            ;; 00:16f7 $e1
-    ret                                                ;; 00:16f8 $c9
-    db   $cd, $0a, $2a, $21, $00, $00, $c9             ;; 00:16f9 ???????
+; Account for requests outside the current screen
+; This can happen for projectiles in particular
+    ld   A, E                                          ;;# 00:16b6 $7b
+    cp   A, $14                                        ;;# 00:16b7 $fe $14
+    jr   C, .x_pos_on_screen                           ;;# 00:16b9 $38 $0a
+    bit  7, E                                          ;;# 00:16bb $cb $7b
+    jr   NZ, .tile_left_of_screen                      ;;# 00:16bd $20 $04
+    ld   E, $13 ; use the right-most tile position     ;;# 00:16bf $1e $13
+    jr   .x_pos_on_screen                              ;;# 00:16c1 $18 $02
+.tile_left_of_screen:
+    ld   E, $00 ; use the left-most tile position      ;;# 00:16c3 $1e $00
+.x_pos_on_screen:
+    ld   A, D                                          ;;# 00:16c5 $7a
+    cp   A, $10                                        ;;# 00:16c6 $fe $10
+    jr   C, .y_pos_on_screen                           ;;# 00:16c8 $38 $0a
+    bit  7, D                                          ;;# 00:16ca $cb $7a
+    jr   NZ, .tile_above_screen                        ;;# 00:16cc $20 $04
+    ld   D, $0f ; use the bottom-most tile position    ;;# 00:16ce $16 $0f
+    jr   .y_pos_on_screen                              ;;# 00:16d0 $18 $02
+.tile_above_screen:
+    ld   D, $00 ; use the top-most tile position       ;;# 00:16d2 $16 $00
+.y_pos_on_screen:
+
+; Metatiles are on 16px boundaries vs the 8px positio#n grid
+    srl  D                                             ;;# 00:16d4 $cb $3a
+    srl  E                                             ;;# 00:16d6 $cb $3b
+
+; Read the attributes from the cache into HL
+    call getMetatileAttributeCacheIndex
+    ld   A, [HL+]
+    ld   H, [HL]
+    ld   L, A
+    ret
+
+; Input: DE (yx) metatile (16px grid) position
+; Output: HL pointer to first byte in metatile attributes
+;         BC, DE unchanged, A=L, F varies
+getMetatileAttributeCacheIndex:
+; Index into the wMetaTileAttributeCache with 2*(10*D+E)
+    ld   HL, wMetatileAttributeCache
+    ld   A, D
+    add  A, A
+    add  A, A
+    add  A, A
+    add  A, D
+    add  A, D
+    add  A, E
+    add  A, A
+
+; At this point the max value in A is 2*(10*7+9)=158
+    add  A, L
+    ld   L, A
+    ret  NC
+    inc  H
+    ret
+
+ds 17 ; Free space
 
 ; B = object direction bits. If bit 7 is set then the player will not take spike damage.
 ; C = object collision flags
@@ -5720,14 +5732,14 @@ drawDoorMetaTiles:
     ld   A, C                                          ;; 00:22ab $79
     push HL                                            ;; 00:22ac $e5
     push BC                                            ;; 00:22ad $c5
-    call drawMetaTile_immediate                        ;; 00:22ae $cd $6c $05
+    call updateMetatileAttributeCacheAndDrawImmediate  ;;X 00:22ae $cd $6c $05
     pop  BC                                            ;; 00:22b1 $c1
     pop  HL                                            ;; 00:22b2 $e1
     ld   E, [HL]                                       ;; 00:22b3 $5e
     inc  HL                                            ;; 00:22b4 $23
     ld   D, [HL]                                       ;; 00:22b5 $56
     ld   A, B                                          ;; 00:22b6 $78
-    call drawMetaTile_immediate                        ;; 00:22b7 $cd $6c $05
+    call updateMetatileAttributeCacheAndDrawImmediate  ;;X 00:22b7 $cd $6c $05
     ret                                                ;; 00:22ba $c9
 
 call_00_22bb:
@@ -5991,7 +6003,7 @@ setRoomTile:
 .jr_00_241d:
     pop  DE                                            ;; 00:241d $d1
     pop  AF                                            ;; 00:241e $f1
-    call drawMetaTile_immediate                        ;; 00:241f $cd $6c $05
+    call updateMetatileAttributeCacheAndDrawImmediate  ;;X 00:241f $cd $6c $05
     call popBankNrAndSwitch                            ;; 00:2422 $cd $0a $2a
     ret                                                ;; 00:2425 $c9
 
@@ -6484,7 +6496,7 @@ call_00_2617:
     ld   A, C                                          ;; 00:26b8 $79
     call loadRoomMetaTilesTemplated                    ;; 00:26b9 $cd $5d $25
 .jr_00_26bc:
-    call loadRoomTiles                                 ;; 00:26bc $cd $74 $1b
+    call cacheMetatileAttributesAndLoadRoomTiles       ;;X 00:26bc $cd $74 $1b
     call popBankNrAndSwitch                            ;; 00:26bf $cd $0a $2a
     pop  DE                                            ;; 00:26c2 $d1
     pop  HL                                            ;; 00:26c3 $e1
@@ -6507,7 +6519,7 @@ call_00_2617:
 
 ; A=Map number
 ; DE=room XY
-loadMap:
+loadMapPreamble:
     ld   [wMapNumber], A                               ;; 00:26dc $ea $f5 $c3
     push DE                                            ;; 00:26df $d5
     push AF                                            ;; 00:26e0 $f5
@@ -6544,57 +6556,68 @@ loadMap:
     ld   A, [wMapTableBankNr]                          ;; 00:2714 $fa $f0 $c3
     call pushBankNrAndSwitch                           ;; 00:2717 $cd $fb $29
     pop  DE                                            ;; 00:271a $d1
-    ld   A, [wMapTablePointer.high]                    ;; 00:271b $fa $f3 $c3
-    ld   H, A                                          ;; 00:271e $67
-    ld   A, [wMapTablePointer]                         ;; 00:271f $fa $f2 $c3
-    ld   L, A                                          ;; 00:2722 $6f
-    ld   A, [HL+]                                      ;; 00:2723 $2a
-    ld   [wMapEncodingType], A                         ;; 00:2724 $ea $f8 $c3
-    ld   A, [HL+]                                      ;; 00:2727 $2a
-    ld   [wMapTileRLECount], A                         ;; 00:2728 $ea $f9 $c3
-    ld   A, [HL+]                                      ;; 00:272b $2a
-    ld   [wMapHeight], A                               ;; 00:272c $ea $fa $c3
-    ld   A, [HL+]                                      ;; 00:272f $2a
-    ld   [wMapWidth], A                                ;; 00:2730 $ea $fb $c3
-    ld   A, H                                          ;; 00:2733 $7c
-    ld   [wMapTablePointer.high], A                    ;; 00:2734 $ea $f3 $c3
-    ld   A, L                                          ;; 00:2737 $7d
-    ld   [wMapTablePointer], A                         ;; 00:2738 $ea $f2 $c3
-    ld   A, D                                          ;; 00:273b $7a
-    ld   [wRoomY], A                                   ;; 00:273c $ea $f7 $c3
-    ld   A, E                                          ;; 00:273f $7b
-    ld   [wRoomX], A                                   ;; 00:2740 $ea $f6 $c3
-    ld   A, [wMapEncodingType]                         ;; 00:2743 $fa $f8 $c3
-    cp   A, $00                                        ;; 00:2746 $fe $00
-    jr   NZ, .templatedRoom                            ;; 00:2748 $20 $15
-    call getRoomPointerRLERoom                         ;; 00:274a $cd $f6 $25
-    ld   A, D                                          ;; 00:274d $7a
-    ld   [wRoomScriptTableHigh], A                     ;; 00:274e $ea $ff $c3
-    ld   A, E                                          ;; 00:2751 $7b
-    ld   [wRoomScriptTableLow], A                      ;; 00:2752 $ea $fe $c3
-    call loadRoomMetaTilesRLE                          ;; 00:2755 $cd $2b $24
-    call loadRoomTiles                                 ;; 00:2758 $cd $74 $1b
-    call popBankNrAndSwitch                            ;; 00:275b $cd $0a $2a
-    ret                                                ;; 00:275e $c9
+    ld   HL, wMapTablePointer
+    ld   A, [HL+]
+    ld   H, [HL]
+    ld   L, A
+    ld   A, [HL+]                                      ;;# 00:2723 $2a
+    ld   [wMapEncodingType], A                         ;;# 00:2724 $ea $f8 $c3
+    ld   A, [HL+]                                      ;;# 00:2727 $2a
+    ld   [wMapTileRLECount], A                         ;;# 00:2728 $ea $f9 $c3
+    ld   A, [HL+]                                      ;;# 00:272b $2a
+    ld   [wMapHeight], A                               ;;# 00:272c $ea $fa $c3
+    ld   A, [HL+]                                      ;;# 00:272f $2a
+    ld   [wMapWidth], A                                ;;# 00:2730 $ea $fb $c3
+    ld   A, H                                          ;;# 00:2733 $7c
+    ld   [wMapTablePointer.high], A                    ;;# 00:2734 $ea $f3 $c3
+    ld   A, L                                          ;;# 00:2737 $7d
+    ld   [wMapTablePointer], A                         ;;# 00:2738 $ea $f2 $c3
+    ld   A, D                                          ;;# 00:273b $7a
+    ld   [wRoomY], A                                   ;;# 00:273c $ea $f7 $c3
+    ld   A, E                                          ;;# 00:273f $7b
+    ld   [wRoomX], A                                   ;;# 00:2740 $ea $f6 $c3
+    ld   A, [wMapEncodingType]                         ;;# 00:2743 $fa $f8 $c3
+    and A, A
+    jr   NZ, .templatedRoom                            ;;# 00:2748 $20 $15
+    call getRoomPointerRLERoom                         ;;# 00:274a $cd $f6 $25
+    ld   A, D                                          ;;# 00:274d $7a
+    ld   [wRoomScriptTableHigh], A                     ;;# 00:274e $ea $ff $c3
+    ld   A, E                                          ;;# 00:2751 $7b
+    ld   [wRoomScriptTableLow], A                      ;;# 00:2752 $ea $fe $c3
+    jp loadRoomMetaTilesRLE
 .templatedRoom:
-    push HL                                            ;; 00:275f $e5
-    call getRoomPointerTemplatedRoom                   ;; 00:2760 $cd $d1 $25
-    ld   A, D                                          ;; 00:2763 $7a
-    ld   [wRoomScriptTableHigh], A                     ;; 00:2764 $ea $ff $c3
-    ld   A, E                                          ;; 00:2767 $7b
-    ld   [wRoomScriptTableLow], A                      ;; 00:2768 $ea $fe $c3
-    ld   A, H                                          ;; 00:276b $7c
-    ld   [wRoomTileDataPointer.high], A                ;; 00:276c $ea $fd $c3
-    ld   A, L                                          ;; 00:276f $7d
-    ld   [wRoomTileDataPointer], A                     ;; 00:2770 $ea $fc $c3
-    ld   D, H                                          ;; 00:2773 $54
-    ld   E, L                                          ;; 00:2774 $5d
-    pop  HL                                            ;; 00:2775 $e1
-    ld   A, $00                                        ;; 00:2776 $3e $00
-    call loadRoomMetaTilesTemplated                    ;; 00:2778 $cd $5d $25
-    call loadRoomTiles                                 ;; 00:277b $cd $74 $1b
-    call popBankNrAndSwitch                            ;; 00:277e $cd $0a $2a
-    ret                                                ;; 00:2781 $c9
+    push HL                                            ;;# 00:275f $e5
+    call getRoomPointerTemplatedRoom                   ;;# 00:2760 $cd $d1 $25
+    ld   A, D                                          ;;# 00:2763 $7a
+    ld   [wRoomScriptTableHigh], A                     ;;# 00:2764 $ea $ff $c3
+    ld   A, E                                          ;;# 00:2767 $7b
+    ld   [wRoomScriptTableLow], A                      ;;# 00:2768 $ea $fe $c3
+    ld   A, H                                          ;;# 00:276b $7c
+    ld   [wRoomTileDataPointer.high], A                ;;# 00:276c $ea $fd $c3
+    ld   A, L                                          ;;# 00:276f $7d
+    ld   [wRoomTileDataPointer], A                     ;;# 00:2770 $ea $fc $c3
+    ld   D, H                                          ;;# 00:2773 $54
+    ld   E, L                                          ;;# 00:2774 $5d
+    pop  HL                                            ;;# 00:2775 $e1
+    xor  A, A
+    jp   loadRoomMetaTilesTemplated
+
+; Used for loading graphics and metatile attribute cache for interactive maps
+; A=Map number
+; DE=room XY
+loadMap:
+    call loadMapPreamble
+    call cacheMetatileAttributesAndLoadRoomTiles
+    jp   popBankNrAndSwitch
+
+; Used for loading map graphics without building the metatile attribute cache
+; So far this includes the minimap open and close routines and title screen
+; A=Map number
+; DE=room XY
+loadMapGraphics:
+    call loadMapPreamble
+    call loadRoomTiles
+    jp   popBankNrAndSwitch
 
 ; DE=pointer to the NPC runtime data
 getNpcProjectileType:
@@ -7097,7 +7120,178 @@ getCurrentBankNr:
 ; and it is much smaller in total code size.
 INCLUDE "code/rand_ffa.asm"
 
-ds 256 ; Free space
+; Get a uniform random number on [0,C)
+; Output:
+;  A = pseudo-uniform random value from [0,C)
+;  DE = uniform random value on [0, 65536) correlated with A
+;  B = 0
+;  C unchanged
+;  HL lower bits of DE*C
+getRandomInRange:
+    call getRandomByte
+    ld   E, A
+    call getRandomByte
+    ld   D, A
+; Intentionally let fall into MultiplyDE_by_C_24bit
+
+; Input DE and C
+; Output:
+;  A = bits 23-16 of DE*C
+;  HL = bits 15-0 of DE*C
+;  B = 0
+;  C, DE unchanged
+MultiplyDE_by_C_24bit:
+    ld   B, $08
+    xor  A, A
+    ld   H, A
+    ld   L, A
+.loop:
+    add  HL, HL
+    adc  A, A
+    rlc  C
+    jr   NC, .continue
+    add  HL, DE
+    adc  A, $00
+.continue:
+    dec  B
+    jr   NZ, .loop
+    ret
+
+; This function updates a specific metatile in the attribute cache
+; before calling drawMetaTile_immediate
+; A = metatile index
+; DE = YX metatile position
+updateMetatileAttributeCacheAndDrawImmediate:
+    ld   B, A
+    ld   A, BANK(metatilesOutdoor)
+    call pushBankNrAndSwitch
+    ld   A, B ; need A restored for getTileInfoPointer
+    push AF
+
+; Load metatile attributes from the new tile
+    push DE
+    call getTileInfoPointer
+    ld   DE, $04
+    add  HL, DE
+    ld   A, [HL+]
+    ld   B, [HL]
+    ld   C, A
+    pop  DE
+
+; Write the attributes into the correct location in the cache
+    call getMetatileAttributeCacheIndex
+    ld   A, C
+    ld   [HL+], A
+    ld   [HL], B
+
+    call popBankNrAndSwitch
+    pop  AF
+    ld   HL, wRoomTiles
+    jp   drawMetaTile_immediate
+
+; This function caches the metatile attributes for the
+; entire room before loading the tiles used in drawing.
+; It relies on wRoomTiles being properly populated before this
+; function is called. Otherwise there are no inputs or outputs.
+cacheMetatileAttributesAndLoadRoomTiles:
+    ld   A, BANK(metatilesOutdoor)
+    call pushBankNrAndSwitch
+
+; Disable interrupts for stack pointer reuse
+; This may be unnecessary now, but is put here
+; as a precaution in case this function is interrupted
+; after other code changes.
+    di
+    ld   [wStackPointerBackupLow], SP
+
+; Start at the end of the arrays and work backwards
+; due to how push is implemented
+    ld   SP, wMetatileAttributeCache+160
+    ld   BC, wRoomTiles+80
+    ld   HL, wTileDataTablePointer
+    ld   A, [HL+]
+    ld   D, [HL]
+    ld   E, A
+.loop:
+; Load metatile index
+    dec  BC
+    ld   A, [BC]
+
+; Locate the metatile attributes
+; getTileInfoPointer is too slow to be used in this function
+; Instead, pointer is solved by HL=2*(2*(A+1)+A)+DE=DE+6*A+4
+    ld   L, A
+    ld   H, $00
+    inc  HL
+    add  HL, HL
+    add  A, L
+    ld   L, A
+    jr   NC, .finish_index
+    inc  H
+.finish_index:
+    add  HL, HL
+    add  HL, DE
+
+; Read the metatile attributes
+    ld   A, [HL+]
+    ld   H, [HL]
+    ld   L, A
+
+    push HL ; write attributes to wMetatileAttributeCache
+
+; Break the loop when we reach the correct low byte of wRoomTiles
+; This works since the number of iterations is less than 256
+    ld   A, C
+    cp   A, LOW(wRoomTiles)
+    jr   NZ, .loop
+
+; Restore the stack pointer and enable interrupts
+    ld   HL, wStackPointerBackupLow
+    ld   A, [HL+]
+    ld   H, [HL]
+    ld   L, A
+    ld   SP, HL
+    ei
+
+    call popBankNrAndSwitch
+    ld   HL, wRoomTiles
+    jp   loadRoomTiles
+
+callFunctionInBank08:
+    ld   [wScratchBankCallFunctionNumber], A
+    pop  AF
+    ld   [wScratchBankCallA], A
+    ld   A, H
+    ld   [wScratchBankCallH], A
+    ld   A, L
+    ld   [wScratchBankCallL], A
+    ld   HL, returnFromBankCall
+    push HL
+    ld   A, BANK(entryPointTableBank08)
+    call pushBankNrAndSwitch
+    ld   HL, entryPointTableBank08
+    ld   A, [wScratchBankCallFunctionNumber]
+    add  A, A
+    add  A, L
+    ld   L, A
+    ld   A, H
+    adc  A, $00
+    ld   H, A
+    ld   A, [HL+]
+    ld   H, [HL]
+    ld   L, A
+    push HL
+    ld   A, [wScratchBankCallH]
+    ld   H, A
+    ld   A, [wScratchBankCallL]
+    ld   L, A
+    ld   A, [wScratchBankCallA]
+    ret
+
+scanRoomForNpcPlacementOptions_trampoline:
+    jp_to_bank 08, scanRoomForNpcPlacementOptions
+
+ds 74 ; Free space
 
 CopyHL_to_DE_size_BC:
     ld   A, B                                          ;; 00:2b40 $78
