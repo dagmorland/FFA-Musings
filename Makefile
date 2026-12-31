@@ -3,6 +3,11 @@ ROM = rom.gb
 SRCS = $(wildcard src/*.asm)
 GFXS = $(shell find gfx/ -type f -name '*.png')
 
+# Controls whether debug messages created with include/debug.inc are recorded
+DEBUG = -DDEBUG
+
+DEFS =
+
 all: $(ROM)
 
 check: $(ROM)
@@ -11,13 +16,16 @@ check: $(ROM)
 clean:
 	-rm -rf .bin .obj .dep .gfx ${ROM}
 
+debug: DEFS += $(DEBUG)
+debug: $(ROM)
+
 $(ROM): $(patsubst src/%.asm,.obj/%.o,$(SRCS))
 	@mkdir -p $(@D)
 	rgblink -w -m $(basename $@).map -n $(basename $@).sym -o $@ $^
 
 .obj/%.o $(DEPDIR)/%.mk: src/%.asm $(patsubst gfx/%.png,.gfx/%.bin,$(GFXS))
 	@mkdir -p $(dir .obj/$* .dep/$*)
-	rgbasm -Wall -Wextra --export-all -Isrc -I.gfx -M .dep/$*.mk -MP -MQ .obj/$*.o -MQ .dep/$*.mk -o .obj/$*.o $<
+	rgbasm $(DEFS) -Wall -Wextra --export-all -Isrc -I.gfx -M .dep/$*.mk -MP -MQ .obj/$*.o -MQ .dep/$*.mk -o .obj/$*.o $<
 
 .gfx/%.bin: gfx/%.png
 	@mkdir -p $(dir .gfx/$*)
