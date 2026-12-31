@@ -2831,23 +2831,20 @@ npcWalkInPlaceWithMovingHold2:
     cp   A, $00                                        ;; 03:503e $fe $00
     ld   C, $3c                                        ;;X 03:5040 $0e $96
     call Z, call_03_55cb                               ;; 03:5042 $cc $cb $55
-    call processDelayWithMovingHold                    ;;X 03:5045 $cd $df $55
-    ret                                                ;; 03:5048 $c9
-
-; Same intent as processDelay (process delay action), but prevent
-; delay timer hitting 0 while the object is moving. This is done by
+    call processDelay                                  ;; 03:5045 $cd $df $55
+; Prevent delay timer hitting 0 while the object is moving. This is done by
 ; incrementing the delay timer by 2 when on an even delay timer value.
 ; It is not appropriate to increment the timer on every tick since the
 ; game uses the even/odd nature of the timer to govern animations.
-processDelayWithMovingHold:
-    call processDelay
     bit  0, A
     ret  NZ
     bit  4, B
     ret  Z
     inc  A
     inc  A
-    ret
+    ret                                                ;;# 03:5048 $c9
+
+ds 4 ; Free space
 
 npcFaceEast:
     ld   A, [DE]                                       ;; 03:5055 $1a
@@ -4007,20 +4004,28 @@ call_03_55cb:
 ; Decrement delay timer and handle walk in place action
 ; Updated to keep first flag byte from the wObjectRuntimeData entry in B
 processDelay:
+; Inputs:
+;  A: action delay timer
+;  B: metasprite table row
+;  DE: pointer to NPC in wNpcRuntimeData
+; Outputs:
+;  A: input A-1
+;  B: object direction and movement
+;  DE: pointer to NPC in wNpcRuntimeData
     dec  A                                             ;; 03:55df $3d
     push AF
     and  A, $01
     call NZ, npcSetMeleeState
     push DE
-    ld   A, [DE]
+    ld   A, [DE] ; object ID
     ld   C, A
     push BC
     call getObjectDirection
     pop  BC
-    push AF
+    push AF ; A holds object facing and movement
     and  A, $0f
     call processPhysicsForObject
-    pop  BC
+    pop  BC ; moved previous AF to BC
     pop  DE
     pop  AF
     ret
