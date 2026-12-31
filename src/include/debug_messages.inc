@@ -1,5 +1,4 @@
 ; Use DBG_STR to define the message. Refer to debug.inc for further instructions.
-INCLUDE "include/debug.inc"
 
 ; Messages SHOULD use one of these log levels:
 ; TRACE: Temporary messages, not to be checked in.
@@ -10,5 +9,20 @@ INCLUDE "include/debug.inc"
 ; FATAL: Detected an invalid state that makes it undesirable to continue execution.
 ;        FATAL level messages SHOULD be followed with an infinite loop to preserve state.
 
-debugMsgBuildDate:
-    DBG_STR STRFMT("[INFO] Build  %u-%02u-%02u", __UTC_YEAR__, __UTC_MONTH__, __UTC_DAY__)
+IF DEF(DEBUG)
+
+; Some examples below
+;
+;dbgMsgBuildTimestamp:
+;    DBG_STR STRCAT("[INFO] Built at ",__ISO_8601_UTC__)
+;
+;dbgMsgBuildDate:
+;    DBG_STR STRFMT("[INFO] Built on %u-%02u-%02u", __UTC_YEAR__, __UTC_MONTH__, __UTC_DAY__)
+;
+;dbgCheckFF44:
+;    DBG_STR "[TRACE] Here is FF44: %($FF44)%"
+;
+;dbgCheckRegisters:
+;    DBG_STR "[DEBUG] A %A%, BC %BC%, DE %DE%, HL %HL%"
+
+ENDC
